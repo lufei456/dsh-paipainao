@@ -46,8 +46,8 @@
         "zh": "拍拍脑 · 我的书房"
       },
       "description": {
-        "en": "Put the Paipainao study room in the DSH sidebar. The chat page uses the model service already configured in DSH, with no separate API configuration or key.",
-        "zh": "把拍拍脑的四季书房放进 DSH 侧栏。交流页直接使用 DSH 当前接入的模型与账号，无需在拍拍脑里另填 API 地址、模型或密钥。"
+        "en": "Put the Paipainao study room in the DSH sidebar. Chat uses the model service already configured in DSH, and timers, music and mindfulness keep running after switching to the conversation or another panel.",
+        "zh": "把拍拍脑的四季书房放进 DSH 侧栏。交流页直接使用 DSH 当前接入的模型与账号；切到 DSH 对话或其他面板后，专注计时、音乐和正念仍会继续运行，无需停留在插件页。"
       },
       "icon": "icon.png",
       "author": "fat-dragon",
@@ -75,12 +75,12 @@
       },
       "versions": [
         {
-          "version": "0.1.0",
-          "publishTimestamp": 1798467050,
+          "version": "0.1.1",
+          "publishTimestamp": 1798470692,
           "source": {
             "type": "git",
             "url": "https://github.com/lufei456/dsh-paipainao",
-            "commit": "ab4d158bbe7e584c2ae66d7fe6b1a46489977089"
+            "commit": "0c32691786ccefa3c53e51a4d572d3a1b7619c69"
           },
           "engines": {
             "dsh": ">=0.2.1-rc.2 <0.3.0-0"
