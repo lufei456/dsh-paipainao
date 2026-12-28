@@ -6,7 +6,7 @@
 //   3. 所有路由先经过 ctx.connection.requestRejection()，沿用 DSH 的 Host/Origin 与登录校验。
 
 import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 
@@ -15,8 +15,6 @@ export const inject = ['webServer', 'llm', 'agentDefaultModel', 'connection']
 
 export const ROUTE_PREFIX = '/paipainao'
 const WEB_ROOT = fileURLToPath(new URL('./web/', import.meta.url))
-const INDEX_FILE = join(WEB_ROOT, 'index.html')
-const MEDIA_DIR = join(WEB_ROOT, 'media')
 const FILMS = new Set(['bled', 'pines', 'snow', 'aurora'])
 const INTENTS = new Set(['倾诉', '调整', '卡点', '排序', '目标'])
 const MAX_BODY_BYTES = 96 * 1024
@@ -222,32 +220,124 @@ async function serveFile(req, res, filePath, { contentType, cacheControl, allowR
     text(res, 404, 'not found')
     return
   }
+  const source = {
+    kind: 'file',
+    path: filePath,
+    size: info.size,
+    etag: `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`,
+  }
+  await serveMedia(req, res, source, { contentType, cacheControl, allowRange })
+}
+
+/**
+ * 4K 影片可以是一整个 mp4，也可以拆成 media/<id>/000.part…，以便通过
+ * 有单次请求大小限制的 Git 代理上传。对浏览器始终是一个连续的 mp4 字节流。
+ */
+async function resolveMediaSource(mediaDir, id) {
+  const single = join(mediaDir, `${id}.mp4`)
+  try {
+    const info = await stat(single)
+    if (info.isFile()) {
+      return {
+        kind: 'file',
+        path: single,
+        size: info.size,
+        etag: `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`,
+      }
+    }
+  } catch {
+    // 继续尝试分片目录
+  }
+
+  const dir = join(mediaDir, id)
+  let names
+  try {
+    names = (await readdir(dir)).filter((name) => /^\d{3}\.part$/.test(name)).sort()
+  } catch {
+    return null
+  }
+  const chunks = []
+  let offset = 0
+  let newest = 0
+  for (const name of names) {
+    let info
+    try {
+      info = await stat(join(dir, name))
+    } catch {
+      return null
+    }
+    if (!info.isFile()) continue
+    chunks.push({ path: join(dir, name), start: offset, size: info.size })
+    offset += info.size
+    newest = Math.max(newest, info.mtimeMs)
+  }
+  if (chunks.length === 0) return null
+  return {
+    kind: 'parts',
+    chunks,
+    size: offset,
+    etag: `W/"parts-${offset.toString(16)}-${Math.floor(newest).toString(16)}"`,
+  }
+}
+
+async function pipeChunks(res, chunks, start, end) {
+  let current
+  const stop = () => current?.destroy()
+  res.on('close', stop)
+  try {
+    for (const chunk of chunks) {
+      if (res.destroyed) return
+      const from = Math.max(start, chunk.start)
+      const to = Math.min(end, chunk.start + chunk.size - 1)
+      if (from > to) continue
+      await new Promise((resolve, reject) => {
+        const stream = createReadStream(chunk.path, { start: from - chunk.start, end: to - chunk.start })
+        current = stream
+        stream.once('error', reject)
+        stream.once('end', resolve)
+        stream.once('close', resolve)
+        stream.pipe(res, { end: false })
+      })
+    }
+    if (!res.destroyed) res.end()
+  } catch {
+    if (!res.destroyed) res.destroy()
+  } finally {
+    res.off('close', stop)
+  }
+}
+
+async function serveMedia(req, res, source, { contentType, cacheControl = 'public, max-age=86400', allowRange = true } = {}) {
+  if (!source) {
+    text(res, 404, 'not found')
+    return
+  }
   const headers = {
     'Content-Type': contentType,
     'Accept-Ranges': allowRange ? 'bytes' : 'none',
     'Cache-Control': cacheControl,
     'X-Content-Type-Options': 'nosniff',
-    ETag: `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`,
+    ETag: source.etag,
   }
   let range = null
   if (allowRange && req.headers.range) {
-    range = parseRange(req.headers.range, info.size)
+    range = parseRange(req.headers.range, source.size)
     if (range === 'invalid') {
       res.writeHead(416, {
-        'Content-Range': `bytes */${info.size}`,
+        'Content-Range': `bytes */${source.size}`,
         'Content-Length': '0',
         'Accept-Ranges': 'bytes',
       })
       res.end()
       return
     }
-  } else if (req.headers['if-none-match'] === headers.ETag) {
-    res.writeHead(304, { ETag: headers.ETag, 'Cache-Control': cacheControl })
+  } else if (req.headers['if-none-match'] === source.etag) {
+    res.writeHead(304, { ETag: source.etag, 'Cache-Control': cacheControl })
     res.end()
     return
   }
   if (req.method === 'HEAD') {
-    headers['Content-Length'] = info.size
+    headers['Content-Length'] = source.size
     res.writeHead(200, headers)
     res.end()
     return
@@ -257,20 +347,25 @@ async function serveFile(req, res, filePath, { contentType, cacheControl, allowR
     res.end()
     return
   }
+  const { start, end } = range || { start: 0, end: source.size - 1 }
   if (range) {
-    headers['Content-Range'] = `bytes ${range.start}-${range.end}/${info.size}`
-    headers['Content-Length'] = range.end - range.start + 1
+    headers['Content-Range'] = `bytes ${start}-${end}/${source.size}`
+    headers['Content-Length'] = end - start + 1
     res.writeHead(206, headers)
   } else {
-    headers['Content-Length'] = info.size
+    headers['Content-Length'] = source.size
     res.writeHead(200, headers)
   }
-  const stream = createReadStream(filePath, range || undefined)
-  res.on('close', () => stream.destroy())
-  stream.on('error', () => {
-    if (!res.destroyed) res.destroy()
-  })
-  stream.pipe(res)
+  if (source.kind === 'file') {
+    const stream = createReadStream(source.path, { start, end })
+    res.on('close', () => stream.destroy())
+    stream.on('error', () => {
+      if (!res.destroyed) res.destroy()
+    })
+    stream.pipe(res)
+    return
+  }
+  await pipeChunks(res, source.chunks, start, end)
 }
 
 function configPayload(ctx) {
@@ -290,7 +385,9 @@ function configPayload(ctx) {
 }
 
 /** 构建路由处理函数；导出给测试使用，正式运行时由 apply() 注册。 */
-export function createPaipainaoHandler(ctx) {
+export function createPaipainaoHandler(ctx, { webRoot = WEB_ROOT } = {}) {
+  const indexFile = join(webRoot, 'index.html')
+  const mediaDir = join(webRoot, 'media')
   return async function handlePaipainao(req, res) {
     // 市场审查要求：webServer 路由用 requestRejection 接入宿主认证；
     // connection 不可用或校验抛错时直接拒绝，不退回本机地址判断。
@@ -362,7 +459,7 @@ export function createPaipainaoHandler(ctx) {
     }
 
     if (pathname === ROUTE_PREFIX + '/' || pathname === ROUTE_PREFIX + '/index.html') {
-      await serveFile(req, res, INDEX_FILE, {
+      await serveFile(req, res, indexFile, {
         contentType: 'text/html; charset=utf-8',
         cacheControl: 'no-cache',
       })
@@ -371,10 +468,10 @@ export function createPaipainaoHandler(ctx) {
 
     const media = /^\/paipainao\/media\/([a-z]+)\.mp4$/.exec(pathname)
     if (media && FILMS.has(media[1])) {
-      await serveFile(req, res, join(MEDIA_DIR, `${media[1]}.mp4`), {
+      const source = await resolveMediaSource(mediaDir, media[1])
+      await serveMedia(req, res, source, {
         contentType: 'video/mp4',
         cacheControl: 'public, max-age=86400',
-        allowRange: true,
       })
       return
     }

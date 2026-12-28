@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { apply, createPaipainaoHandler, normalizeChatRequest, promptFromHistory } from '../index.js'
 
 function mockContext({ admitted = true, selection = { provider: 'deepseek-account', model: 'deepseek-flash', reasoningEffort: 'high' }, stream } = {}) {
@@ -43,8 +46,8 @@ function mockContext({ admitted = true, selection = { provider: 'deepseek-accoun
   }
 }
 
-async function withServer(ctx, callback) {
-  const handler = createPaipainaoHandler(ctx)
+async function withServer(ctx, callback, options) {
+  const handler = createPaipainaoHandler(ctx, options)
   const server = createServer((req, res) => {
     handler(req, res).catch((error) => {
       res.writeHead(500)
@@ -187,4 +190,28 @@ test('apply registers one prefix route under /paipainao', () => {
   assert.equal(ctx.calls.registered[0].kind, 'prefix')
   assert.equal(ctx.calls.registered[0].path, '/paipainao')
   assert.equal(typeof ctx.calls.registered[0].handler, 'function')
+})
+
+test('chunked 4K media is served as one continuous byte stream across parts', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'ppn-media-'))
+  mkdirSync(join(root, 'media', 'snow'), { recursive: true })
+  writeFileSync(join(root, 'media', 'snow', '000.part'), 'abcd')
+  writeFileSync(join(root, 'media', 'snow', '001.part'), 'efgh')
+  writeFileSync(join(root, 'media', 'snow', '002.part'), 'ijkl')
+  const ctx = mockContext()
+  try {
+    await withServer(ctx, async (base) => {
+      const whole = await fetch(base + '/paipainao/media/snow.mp4')
+      assert.equal(whole.status, 200)
+      assert.equal(whole.headers.get('content-length'), '12')
+      assert.equal(await whole.text(), 'abcdefghijkl')
+
+      const range = await fetch(base + '/paipainao/media/snow.mp4', { headers: { Range: 'bytes=2-9' } })
+      assert.equal(range.status, 206)
+      assert.equal(range.headers.get('content-range'), 'bytes 2-9/12')
+      assert.equal(await range.text(), 'cdefghij')
+    }, { webRoot: root })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

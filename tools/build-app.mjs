@@ -8,7 +8,7 @@
 //   node tools/build-app.mjs            读取 拍拍脑-第一版.html（不存在时会先构建）
 //   node tools/build-app.mjs --rebuild  先运行原项目的 首版/build.cjs
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -118,11 +118,37 @@ if (!html.includes("fetch('api/chat'") || !html.includes("fetch('api/config'")) 
 }
 
 mkdirSync(OUT_MEDIA, { recursive: true })
+const SPLIT_THRESHOLD = 48 * 1024 * 1024
+const CHUNK_BYTES = 12 * 1024 * 1024
 for (const id of FILMS) {
   const from = join(APP_ROOT, '首版/正念影像', `${id}.mp4`)
-  const to = join(OUT_MEDIA, `${id}.mp4`)
-  copyFileSync(from, to)
-  console.log(`→ 复制媒体 ${id}.mp4 (${(statSync(to).size / 1048576).toFixed(0)} MB)`)
+  const single = join(OUT_MEDIA, `${id}.mp4`)
+  const parts = join(OUT_MEDIA, id)
+  rmSync(single, { force: true })
+  rmSync(parts, { recursive: true, force: true })
+  const size = statSync(from).size
+  if (size <= SPLIT_THRESHOLD) {
+    copyFileSync(from, single)
+    console.log(`→ 复制媒体 ${id}.mp4 (${(size / 1048576).toFixed(0)} MB)`)
+    continue
+  }
+  // 大文件分成 12 MB 分片：浏览器仍拿连续的 video/mp4 字节流（宿主支持 Range）。
+  // 这样公共仓库的单次 Git 上传请求保持在代理的超时范围内，视频保持原 4K 字节不变。
+  mkdirSync(parts, { recursive: true })
+  const fd = openSync(from, 'r')
+  const buffer = Buffer.allocUnsafe(CHUNK_BYTES)
+  let index = 0
+  try {
+    for (;;) {
+      const read = readSync(fd, buffer, 0, buffer.length, null)
+      if (read <= 0) break
+      writeFileSync(join(parts, `${String(index).padStart(3, '0')}.part`), buffer.subarray(0, read))
+      index += 1
+    }
+  } finally {
+    closeSync(fd)
+  }
+  console.log(`→ 分片媒体 ${id}：${index} 片 / ${(size / 1048576).toFixed(0)} MB（保持原 4K）`)
 }
 
 const temporary = OUT_HTML + '.tmp'

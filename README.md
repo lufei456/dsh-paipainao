@@ -40,7 +40,7 @@ dsh plugin --profile web add 'git+https://github.com/lufei456/dsh-paipainao.git'
 ## 内容与适配
 
 - `web/index.html` 由原项目 `~/文档/拍拍脑/拍拍脑-第一版.html` 生成，保留原书房的全部交互与视觉。
-- 四段 4K 正念影片改为 `web/media/*.mp4`，由插件路由支持 HTTP Range，播放时按需读取，不再把 250 MB 视频嵌进 DOM。
+- 四段 4K 正念影片不再嵌进 DOM，由插件路由以 `video/mp4` 支持 HTTP Range 按需读取。大于 48 MB 的影片以 `web/media/<id>/000.part…` 分片保存（每片 12 MB），路由按字节区间跨片连续输出，视频内容与 4K 规格不变；这样公共仓库的每次 Git 上传都保持在代理超时范围内。
 - AI 的 `chatPage()`、`sendAI()` 和设置页 AI 卡片做了适配；其余原功能未改。
 - 拍拍脑自己的数据仍保存在浏览器 `localStorage` 的 `paipainao.first.1` / `paipainao.motion.v1` 下。因为它现在运行在 `http://127.0.0.1:3080/paipainao/` 源下，原来的 `file://` 或独立桌面版记录不会自动迁移过来。
 
