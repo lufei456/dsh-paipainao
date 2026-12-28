@@ -37,6 +37,16 @@ dsh plugin --profile web add 'git+https://github.com/lufei456/dsh-paipainao.git'
 
 页面入口和视频同样先经过 DSH 的 `ctx.connection.requestRejection()` 鉴权，沿用现有浏览器会话，不新增公开端口；校验抛错时按拒绝处理。
 
+## 离开面板后继续运行
+
+拍拍脑的 iframe 不再挂载在会随 DSH 主面板卸载的 React 分支里，而是由插件页面内的常驻容器托管：
+
+- 切到 DSH 对话、其他插件、设置或其他主面板时，iframe 只变为透明、不接收点击，**不销毁**。
+- 专注计时、收音机/音乐、正念练习、当前打开的工具页和输入内容继续保留；回来时按主面板的实时矩形重新显示。
+- 刷新 DSH 页面或退出 DSH 时，这个 iframe 才会结束。
+- 音乐测试：播放「午后和弦」时切到 DSH 对话再切回，仍显示「播放中」；计时测试：专注从 `24:59` 切出约 8 秒后回到 `24:43`。
+- 常驻层的 `z-index` 高于 DSH 的 `shell.overlay`，避免 DSH 透明浮层截获「返回」等点击。
+
 ## 内容与适配
 
 - `web/index.html` 由原项目 `~/文档/拍拍脑/拍拍脑-第一版.html` 生成，保留原书房的全部交互与视觉。
@@ -81,4 +91,5 @@ npm test
 - 交流页显示的模型来自 DSH：`deepseek-flash (deepseek-account)`。
 - 发出真实消息后收到模型回复，未使用拍拍脑自己的 API 配置。
 - 正念练习能加载并播放 `media/bled.mp4`。
+- 切到 DSH 对话后计时继续（`24:59` → `24:43`）；音乐切出后仍为「播放中」。
 - 媒体 Range 返回 206；页面由 373 MB 缩到 38 MB。

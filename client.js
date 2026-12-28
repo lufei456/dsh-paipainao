@@ -35,39 +35,101 @@ window.__ModuleLoader__.load({
       })
     }
 
+    const HOST_ID = 'dsh-paipainao-persistent-host'
+
+    function pageSource() {
+      try {
+        return new URL('paipainao/', document.baseURI).href
+      } catch {
+        return '/paipainao/'
+      }
+    }
+
+    /**
+     * 一个脱离 React 面板生命周期的常驻 iframe。
+     * 切换到 DSH 对话或其他面板时只隐藏，不卸载；计时、音乐和正念状态继续运行。
+     * 只有刷新页面或退出 DSH 才会结束这个 iframe。
+     */
+    function persistentView() {
+      let host = document.getElementById(HOST_ID)
+      if (!host) {
+        host = document.createElement('div')
+        host.id = HOST_ID
+        host.setAttribute('data-paipainao-host', '')
+        host.style.cssText = [
+          'position:fixed',
+          'left:0',
+          'top:0',
+          'width:0',
+          'height:0',
+          'z-index:25',
+          'overflow:hidden',
+          'background:#745439',
+          'opacity:0',
+          'pointer-events:none',
+        ].join(';')
+        document.body.appendChild(host)
+      }
+      let frame = host.__ppnFrame || host.querySelector('iframe')
+      if (!frame) {
+        frame = document.createElement('iframe')
+        frame.src = pageSource()
+        frame.title = '拍拍脑 · 我的书房'
+        frame.allow = 'clipboard-read; clipboard-write'
+        frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#745439'
+        host.appendChild(frame)
+        host.__ppnFrame = frame
+      }
+      host.style.zIndex = '25'
+      return { host, frame }
+    }
+
     function PaipainaoPage() {
-      const [src] = React.useState(() => {
-        try {
-          return new URL('paipainao/', document.baseURI).href
-        } catch {
-          return '/paipainao/'
+      const placeholder = React.useRef(null)
+      const owner = React.useMemo(() => ({}), [])
+
+      React.useLayoutEffect(() => {
+        const target = placeholder.current
+        if (!target) return
+        const view = persistentView()
+        view.host.__ppnOwner = owner
+
+        // 按主面板的实时矩形给常驻 iframe 定位；侧栏宽度或窗口尺寸变化时跟随。
+        const place = () => {
+          if (!target.isConnected) return
+          const rect = target.getBoundingClientRect()
+          if (rect.width < 1 || rect.height < 1) return
+          view.host.style.left = `${Math.round(rect.left)}px`
+          view.host.style.top = `${Math.round(rect.top)}px`
+          view.host.style.width = `${Math.round(rect.width)}px`
+          view.host.style.height = `${Math.round(rect.height)}px`
         }
+        place()
+        // 用 opacity 隐藏而不是 visibility/display，避免浏览器把 iframe 当作不可见页并节流计时器。
+        view.host.style.opacity = '1'
+        view.host.style.pointerEvents = 'auto'
+        view.host.removeAttribute('aria-hidden')
+        if ('inert' in view.frame) view.frame.inert = false
+
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
+        observer?.observe(target)
+        window.addEventListener('resize', place)
+
+        return () => {
+          observer?.disconnect()
+          window.removeEventListener('resize', place)
+          if (view.host.__ppnOwner !== owner) return
+          view.host.style.opacity = '0'
+          view.host.style.pointerEvents = 'none'
+          view.host.setAttribute('aria-hidden', 'true')
+          if ('inert' in view.frame) view.frame.inert = true
+        }
+      }, [])
+
+      return h('div', {
+        ref: placeholder,
+        style: { width: '100%', height: '100%', minHeight: 0, background: '#745439' },
       })
-      return h(
-        'div',
-        {
-          style: {
-            width: '100%',
-            height: '100%',
-            minHeight: 0,
-            display: 'flex',
-            background: '#745439',
-            overflow: 'hidden',
-          },
-        },
-        h('iframe', {
-          src,
-          title: '拍拍脑 · 我的书房',
-          allow: 'clipboard-read; clipboard-write',
-          style: {
-            width: '100%',
-            height: '100%',
-            border: 0,
-            display: 'block',
-            background: '#745439',
-          },
-        }),
-      )
     }
 
     function apply(ctx) {

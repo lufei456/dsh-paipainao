@@ -1,6 +1,6 @@
 {
   "name": "dsh-paipainao",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "把「拍拍脑」书房作为 DeepSeek Harness 的侧栏入口；对话直接使用 DSH 当前配置的模型服务，无需在拍拍脑里另配 API。",
   "license": "MIT",
   "type": "module",
