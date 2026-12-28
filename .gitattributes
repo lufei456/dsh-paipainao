@@ -1,0 +1,3 @@
+web/index.html -diff
+web/media/*.mp4 binary
+*.png binary

@@ -1,0 +1,58 @@
+{
+  "name": "dsh-paipainao",
+  "version": "0.1.0",
+  "description": "把「拍拍脑」书房作为 DeepSeek Harness 的侧栏入口；对话直接使用 DSH 当前配置的模型服务，无需在拍拍脑里另配 API。",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "web",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "icon.png"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "paipainao",
+    "拍拍脑"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "scripts": {
+    "build:app": "node tools/build-app.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "author": "fat-dragon",
+  "homepage": "https://github.com/lufei456/dsh-paipainao#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lufei456/dsh-paipainao.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lufei456/dsh-paipainao/issues"
+  }
+}

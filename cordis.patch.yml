@@ -1,0 +1,5 @@
+# dsh-paipainao bundle patch。拍拍脑的 AI 请求由宿主插件调用 ctx.llm，
+# 使用 DSH 的默认模型与已配置的模型服务，不保存第二份 API 密钥。
+- insert:
+    - id: paipainao
+      name: dsh-paipainao
