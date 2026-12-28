@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "title": {
+    "en": "dsh-paipainao index",
+    "zh": "拍拍脑插件索引"
+  },
+  "description": {
+    "en": "Paipainao study room for DeepSeek Harness",
+    "zh": "DeepSeek Harness 的拍拍脑书房插件"
+  },
+  "metadata": {
+    "categories": {
+      "wellbeing": {
+        "title": {
+          "en": "Wellbeing & focus",
+          "zh": "身心与专注"
+        }
+      }
+    },
+    "labels": {
+      "sidebar": {
+        "title": {
+          "en": "Sidebar",
+          "zh": "侧栏"
+        }
+      },
+      "study": {
+        "title": {
+          "en": "Study",
+          "zh": "学习"
+        }
+      },
+      "mindfulness": {
+        "title": {
+          "en": "Mindfulness",
+          "zh": "正念"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-paipainao",
+      "title": {
+        "en": "Paipainao Study Room",
+        "zh": "拍拍脑 · 我的书房"
+      },
+      "description": {
+        "en": "Put the Paipainao study room in the DSH sidebar. The chat page uses the model service already configured in DSH, with no separate API configuration or key.",
+        "zh": "把拍拍脑的四季书房放进 DSH 侧栏。交流页直接使用 DSH 当前接入的模型与账号，无需在拍拍脑里另填 API 地址、模型或密钥。"
+      },
+      "icon": "icon.png",
+      "author": "fat-dragon",
+      "homepage": "https://github.com/lufei456/dsh-paipainao#readme",
+      "repository": {
+        "url": "https://github.com/lufei456/dsh-paipainao"
+      },
+      "keywords": [
+        "deepseek-harness",
+        "dsh-plugin",
+        "拍拍脑",
+        "paipainao",
+        "sidebar",
+        "study",
+        "focus",
+        "mindfulness"
+      ],
+      "metadata": {
+        "category": "wellbeing",
+        "labels": [
+          "sidebar",
+          "study",
+          "mindfulness"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798467050,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/lufei456/dsh-paipainao",
+            "commit": "ab4d158bbe7e584c2ae66d7fe6b1a46489977089"
+          },
+          "engines": {
+            "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}
