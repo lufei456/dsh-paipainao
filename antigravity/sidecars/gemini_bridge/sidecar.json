@@ -1,0 +1,8 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "拍拍脑 Gemini 桥接",
+  "description": "通过 Antigravity 官方 Sidecar 通道检测并为拍拍脑提供免 API Key 的本地 Gemini 对话桥接。",
+  "has_web_ui": false
+}

@@ -44,7 +44,10 @@
   },
   "scripts": {
     "build:app": "node tools/build-app.mjs",
-    "test": "node --test test/*.test.mjs"
+    "build:ag": "npm --prefix antigravity run build",
+    "test": "node --test test/*.test.mjs",
+    "test:ag": "npm --prefix antigravity test",
+    "install:ag": "npm --prefix antigravity run install-plugin"
   },
   "author": "fat-dragon",
   "homepage": "https://github.com/lufei456/dsh-paipainao#readme",

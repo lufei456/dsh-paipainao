@@ -93,3 +93,21 @@ npm test
 - 正念练习能加载并播放 `media/bled.mp4`。
 - 切到 DSH 对话后计时继续（`24:59` → `24:43`）；音乐切出后仍为「播放中」。
 - 媒体 Range 返回 206；页面由 373 MB 缩到 38 MB。
+
+## Antigravity 适配版
+
+仓库同时提供 [`antigravity/`](./antigravity/) 目录，可将「拍拍脑」作为 MCP App 插件挂进 **Google Antigravity** 左侧边栏（`global`）与右侧辅助面板 `+` 菜单（`aux_pane`）：
+
+- **自动调用 Gemini**：优先复用当前 Antigravity 登录的 Gemini（`ConversationService`，免 Key）；若配置了 `GEMINI_API_KEY` / `GOOGLE_API_KEY` 则自动切换为 Gemini REST API 直连加速。
+- **体积与持久化适配**：构建脚本自动抽离 21 处内嵌静态资源并通过本机带随机 token 的环回服务提供（4K 正念视频直接复用 `web/media/` 支持 Range 206），`dist/app.html` 约 500 KB；书房数据与开启后的交流记录持久化到 `${PLUGIN_DATA}/state.json`。
+- **保存交流记录开关**：设置页新增「保存交流记录」开关（默认关闭），DSH 与 Antigravity 均支持自主选择是否保存交流记录。
+- **首页画笔修复**：调整 `#home #task` 为 `left:25.2%; width:31.5%`，消除输入框左边缘遮挡铅笔的问题。
+
+安装与验证：
+
+```bash
+npm --prefix antigravity install
+npm run build:ag
+npm run test:ag
+npm run install:ag
+```
