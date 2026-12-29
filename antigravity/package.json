@@ -1,0 +1,21 @@
+{
+  "name": "paipainao-antigravity",
+  "version": "0.1.2",
+  "private": true,
+  "type": "module",
+  "description": "「拍拍脑 · 我的书房」Antigravity MCP App 插件。",
+  "scripts": {
+    "build": "node src/build-ag-ui.mjs",
+    "test": "node --test test/antigravity.test.mjs",
+    "install-plugin": "node scripts/install.mjs",
+    "start": "node src/server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

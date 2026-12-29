@@ -1,0 +1,12 @@
+{
+  "name": "paipainao",
+  "displayName": "拍拍脑",
+  "version": "0.1.2",
+  "description": "「拍拍脑 · 我的书房」Antigravity 侧栏插件：四季专注书房、便条、音乐、正念影像与自动调用 Gemini 的学习伙伴。",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "打开拍拍脑书房，开始一段 25 分钟专注",
+    "打开拍拍脑，我想找学习伙伴聊一下今天的学习状态",
+    "打开拍拍脑正念练习放松 3 分钟"
+  ]
+}
